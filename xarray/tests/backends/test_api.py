@@ -30,6 +30,7 @@ from xarray import (
     open_mfdataset,
     save_mfdataset,
 )
+from xarray.backends.common import _get_file_token
 from xarray.backends.writers import get_default_netcdf_write_engine
 from xarray.coders import CFDatetimeCoder
 from xarray.coding.variables import SerializationWarning
@@ -2031,15 +2032,13 @@ def test_pickle_open_mfdataset_dataset():
         assert_identical(ds, pickle.loads(pickle.dumps(ds)))
 
 
-def test_get_mtime_non_file_paths() -> None:
-    """_get_mtime should not raise on non-file paths (gh#11386)."""
-    from xarray.backends.api import _get_mtime
-
+def test_get_file_token_non_file_paths() -> None:
+    """_get_file_token should not raise on non-file paths (gh#11386)."""
     # Non-existent local path should return None, not crash
-    assert _get_mtime("/nonexistent/path.nc") is None
+    assert _get_file_token("/nonexistent/path.nc") is None
 
     # GDAL virtual filesystem paths are not real files
-    assert _get_mtime("/vsicurl/https://example.com/file.nc") is None
+    assert _get_file_token("/vsicurl/https://example.com/file.nc") is None
 
 
 type _FileStore = (
@@ -2113,6 +2112,26 @@ def test_open_dataset_from_path_names(
         with open_dataset(filename, chunks={}) as ds:
             names.add(ds["a"].data.name)
     assert len(names) == 1
+
+
+@requires_dask
+@requires_scipy
+def test_open_dataset_replaced_file_same_mtime(tmp_path: Path) -> None:
+    path = tmp_path / "test.nc"
+    replacement = tmp_path / "replacement.nc"
+    original = Dataset({"a": ("x", np.zeros(2, dtype=np.int32))})
+    updated = Dataset({"a": ("x", np.ones(2, dtype=np.int32))})
+    original.to_netcdf(path, engine="scipy")
+    with open_dataset(path, engine="scipy", chunks={}) as ds:
+        first = ds.persist()
+
+    updated.to_netcdf(replacement, engine="scipy")
+    mtime_ns = path.stat().st_mtime_ns
+    os.utime(replacement, ns=(mtime_ns, mtime_ns))
+    replacement.replace(path)
+
+    with open_dataset(path, engine="scipy", chunks={}) as second:
+        assert_identical((first + second).compute(), updated)
 
 
 @requires_dask

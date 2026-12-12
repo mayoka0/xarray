@@ -7,7 +7,7 @@ from collections.abc import Callable, Hashable, Iterator, Mapping, MutableMappin
 from contextlib import AbstractContextManager, contextmanager, suppress
 from typing import Any, Literal, cast, override
 
-from xarray.backends.common import _get_mtime
+from xarray.backends.common import _get_file_token
 from xarray.backends.locks import acquire
 from xarray.backends.lru_cache import LRUCache
 from xarray.core import utils
@@ -433,10 +433,9 @@ class CachingFileManager[T_File: Closable](FileManager[T_File]):
 
         A file opened for reading is identified by what is opened (the opener,
         its arguments, the mode, and the keyword arguments) and by the
-        modification time of a local file, so that managers opening the same
-        file the same way get the same token. The
-        manager id and the lock are left out, as they don't change the data
-        (GH11814).
+        device, inode and modification time of a local file, so that managers
+        opening the same file the same way get the same token. The manager id
+        and the lock are left out, as they don't change the data (GH11814).
 
         Files opened in any other mode, and instances of subclasses of
         ``CachingFileManager``, get a random token: a file opened for writing
@@ -448,9 +447,9 @@ class CachingFileManager[T_File: Closable](FileManager[T_File]):
 
         if type(self) is not CachingFileManager or self._mode != "r":
             return uuid.uuid4().hex
-        mtime = _get_mtime(self._args[0]) if self._args else None
+        file_token = _get_file_token(self._args[0]) if self._args else None
         return normalize_token(
-            (type(self), self._opener, self._args, self._mode, self._kwargs, mtime)
+            (type(self), self._opener, self._args, self._mode, self._kwargs, file_token)
         )
 
     def __repr__(self) -> str:

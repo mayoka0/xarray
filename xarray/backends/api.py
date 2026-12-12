@@ -20,7 +20,7 @@ from xarray.backends import plugins
 from xarray.backends.common import (
     T_PathFileOrDataStore,
     _find_absolute_paths,
-    _get_mtime,
+    _get_file_token,
     _normalize_path,
 )
 from xarray.coders import CFDatetimeCoder, CFTimedeltaCoder
@@ -252,10 +252,13 @@ def _chunk_ds(
     if is_dask_chunkmanager:
         from dask.base import tokenize
 
-        mtime = _get_mtime(filename_or_obj)
         # a relative path or a Path is the same file as the absolute path
         token = tokenize(
-            _normalize_path(filename_or_obj), mtime, engine, chunks, **extra_tokens
+            _normalize_path(filename_or_obj),
+            _get_file_token(filename_or_obj),
+            engine,
+            chunks,
+            **extra_tokens,
         )
         name_prefix = "open_dataset-"
     else:

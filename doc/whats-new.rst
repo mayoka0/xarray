@@ -132,6 +132,10 @@ Bug Fixes
   datetime coordinate is used on an axis or as ``hue``
   (:issue:`7593`, :pull:`12025`).
   By `MSedgeMC <https://github.com/MSedgeMC>`_.
+- Dask-backed datasets opened before and after replacing a local file now use
+  distinct task names even if the replacement preserves the modification time
+  (:issue:`12049`).
+  By `mayoka0 <https://github.com/mayoka0>`_.
 
 
 Documentation
