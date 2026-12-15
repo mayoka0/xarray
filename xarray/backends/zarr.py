@@ -1014,7 +1014,15 @@ class ZarrStore(AbstractWritableDataStore):
 
     @override
     def get_variables(self):
-        return FrozenDict((k, self.open_store_variable(k)) for k in self.array_keys())
+        variables = {k: self.open_store_variable(k) for k in self.array_keys()}
+        all_dims = {d for v in variables.values() for d in v.dims}
+        for k, v in variables.items():
+            if v.dims and k in all_dims and k not in v.dims:
+                raise ValueError(
+                    f"array {k!r} has the same name as a dimension but its "
+                    f"dimension_names are {v.dims!r}"
+                )
+        return FrozenDict(variables)
 
     @override
     def get_attrs(self):

@@ -61,6 +61,11 @@ Deprecations
 
 Bug Fixes
 ~~~~~~~~~
+- Opening a Zarr store now raises a ``ValueError`` when an array has the same
+  name as a dimension but does not use it as a dimension name, instead of
+  returning a dataset where selecting on the dimension gives wrong results
+  (:issue:`10806`).
+  By `mayoka0 <https://github.com/mayoka0>`_.
 - Fix rolling reductions raising ``ValueError: window not in valid range`` when
   numbagg is installed and the window is larger than the array; they now return
   NaN where the window is not filled, like the other backends

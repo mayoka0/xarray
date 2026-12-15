@@ -2264,6 +2264,19 @@ def test_open_zarr_json_native_fill_value(tmp_path) -> None:
 
 
 @requires_zarr
+def test_open_zarr_array_named_like_other_dimension(tmp_path: Path) -> None:
+    import zarr
+
+    store_path = tmp_path / "test.zarr"
+    root = zarr.open_group(store_path, mode="w", zarr_format=3)
+    root.create_array("x", data=np.arange(3), dimension_names=["y"])
+    root.create_array("data", data=np.arange(3), dimension_names=["x"])
+
+    with pytest.raises(ValueError, match="'x' has the same name as a dimension"):
+        xr.open_zarr(store_path, zarr_format=3, consolidated=False)
+
+
+@requires_zarr
 def test_extract_zarr_variable_encoding() -> None:
     var = xr.Variable("x", [1, 2])
     actual = backends.zarr.extract_zarr_variable_encoding(var, zarr_format=3)
